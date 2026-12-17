@@ -16,7 +16,7 @@ def test_create_link(client):
     assert res.status_code == 201
     body = res.json()
     assert len(body["code"]) == 6
-    assert body["short_url"] == f"https://sho.rt/{body["code"]}"
+    assert body["short_url"] == f"https://sho.rt/{body['code']}"
 
 
 def test_create_rejects_bad_url_with_422(client):
