@@ -1,4 +1,4 @@
-"""ชั้น service: เก็บกฎทางธุรกิจของแอปลิงก์สั้น"""
+"""กฎทางธุรกิจของลิงก์สั้น: ตรวจ URL, สร้างรหัส, นับคลิก"""
 
 import secrets
 import string
@@ -6,31 +6,25 @@ from datetime import datetime, timezone
 
 from app.repository import Link, LinkRepository
 
-ALPHABET = string.ascii_letters + string.digits
+ALPHABET = string.ascii_letters + string.digits  # ตัวอักษรที่ใช้สร้างรหัสลิงก์
 CODE_LENGTH = 6
 
 
 class InvalidUrlError(Exception):
-    """URL ไม่ขึ้นต้นด้วย http:// หรือ https://"""
+    """URL ที่ส่งมาไม่ถูกรูปแบบ"""
 
 
 class LinkNotFoundError(Exception):
-    """ไม่พบรหัสลิงก์"""
+    """ไม่พบลิงก์ตามรหัสที่ขอ"""
 
 
 class LinkService:
-    def __init__(self, repo: LinkRepository, base_url: str) -> None:
+    def __init__(self, repo: LinkRepository, base_url: str):
         self.repo = repo
-        self.base_url = base_url.rstrip("/")
+        self.base_url = base_url
 
     def short_url(self, code: str) -> str:
         return f"{self.base_url}/{code}"
-
-    def check_storage(self) -> None:
-        self.repo.ping()
-
-    def _new_code(self) -> str:
-        return "".join(secrets.choice(ALPHABET) for _ in range(CODE_LENGTH))
 
     def create(self, url: str) -> Link:
         """ตรวจ URL แล้วสร้างลิงก์ใหม่"""
@@ -56,3 +50,14 @@ class LinkService:
         link = self.get(code)
         self.repo.increment_clicks(code)
         return link.url
+
+    def check_storage(self) -> None:
+        """ใช้โดย /healthz: โยน exception ถ้าที่เก็บข้อมูลใช้งานไม่ได้"""
+        self.repo.ping()
+
+    def _new_code(self) -> str:
+        """สุ่มรหัสยาว 6 ตัวอักษร ถ้าบังเอิญซ้ำกับที่มีอยู่ก็สุ่มใหม่"""
+        while True:
+            code = "".join(secrets.choice(ALPHABET) for _ in range(CODE_LENGTH))
+            if self.repo.get(code) is None:
+                return code
