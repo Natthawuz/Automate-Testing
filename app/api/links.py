@@ -1,4 +1,4 @@
-"""API endpoints สำหรับสร้างลิงก์ ดูข้อมูล และตรวจสุขภาพระบบ"""
+"""endpoint ของ REST API: /healthz และ /api/links"""
 
 import logging
 
@@ -9,12 +9,23 @@ from pydantic import BaseModel
 from app.api.deps import get_service
 from app.service import InvalidUrlError, LinkNotFoundError, LinkService
 
-log = logging.getLogger("shortener")
 router = APIRouter()
+log = logging.getLogger("shortener")
 
 
 class LinkIn(BaseModel):
     url: str
+
+
+@router.get("/healthz")
+def healthz(service: LinkService = Depends(get_service)):
+    """เช็คว่าแอปทำงานและเปิดฐานข้อมูลได้ ถ้าฐานข้อมูลเสียจะตอบ 503"""
+    try:
+        service.check_storage()
+    except Exception as exc:
+        log.error("ตรวจฐานข้อมูลไม่ผ่าน", extra={"error": str(exc)})
+        return JSONResponse(status_code=503, content={"status": "error", "database": "ใช้งานไม่ได้"})
+    return {"status": "ok", "database": "ok"}
 
 
 @router.post("/api/links", status_code=201)
@@ -42,14 +53,3 @@ def link_info(code: str, service: LinkService = Depends(get_service)):
         "clicks": link.clicks,
         "created_at": link.created_at,
     }
-
-
-@router.get("/healthz")
-def healthz(service: LinkService = Depends(get_service)):
-    """เช็คว่าแอปทำงานและเปิดฐานข้อมูลได้ ถ้าฐานข้อมูลเสียจะตอบ 503"""
-    try:
-        service.check_storage()
-    except Exception as exc:
-        log.error("ตรวจฐานข้อมูลไม่ผ่าน", extra={"error": str(exc)})
-        return JSONResponse(status_code=503, content={"status": "error", "database": "ใช้งานไม่ได้"})
-    return {"status": "ok", "database": "ok"}

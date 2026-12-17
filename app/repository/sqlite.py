@@ -1,4 +1,4 @@
-"""repository สำหรับเก็บข้อมูลลิงก์ใน SQLite"""
+"""repository ที่เก็บข้อมูลในไฟล์ SQLite"""
 
 import sqlite3
 
@@ -6,7 +6,7 @@ from app.repository.base import Link, LinkRepository
 
 
 class SQLiteLinkRepository(LinkRepository):
-    def __init__(self, path: str) -> None:
+    def __init__(self, path: str):
         self.path = path
         with self._connect() as conn:
             conn.execute(
@@ -20,7 +20,7 @@ class SQLiteLinkRepository(LinkRepository):
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path)
-        conn.row_factory = sqlite3.Row
+        conn.row_factory = sqlite3.Row  # ให้อ่านคอลัมน์ด้วยชื่อได้ เช่น row["url"]
         return conn
 
     def add(self, link: Link) -> None:
