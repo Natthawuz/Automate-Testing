@@ -2,7 +2,8 @@
 
 import pytest
 
-from app.service import ALPHABET, CODE_LENGTH, InvalidUrlError, LinkNotFoundError
+from app.service import InvalidUrlError, LinkNotFoundError
+from app.service.links import ALPHABET, CODE_LENGTH
 
 
 @pytest.mark.parametrize("url", ["http://example.com", "https://example.com/a?b=1"])
